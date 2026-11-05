@@ -1,10 +1,15 @@
 const express = require('express');
 const router = express.Router();
 
-// Importar SOLO el controlador de categorías
+// Importar controlador y middleware
 const categoryController = require('../controllers/category.controller');
+const authMiddleware = require('../middlewares/auth.middleware');
+const authorizeRoles = require('../middlewares/role.middleware');
 
-// Punto de acceso para /api/categories
-router.get('/', categoryController.getCategories);
+// Proteger las rutas de categorías
+router.use(authMiddleware);
+
+// Consultar categorías (todos los roles autenticados)
+router.get('/', authorizeRoles(1, 2, 3), categoryController.getCategories);
 
 module.exports = router;

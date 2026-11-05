@@ -12,10 +12,11 @@ exports.getCategories = async (req, res) => {
       data: categories
     });
   } catch (error) {
+    console.error('[Categories] Error:', error.message);
+
     res.status(500).json({
-      success: false,
-      message: 'Error al consultar las categorías',
-      error: error.message
+    success: false,
+    message: 'Error interno al consultar las categorías'
     });
   }
 };

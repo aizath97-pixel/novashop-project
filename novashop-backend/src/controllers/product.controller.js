@@ -73,6 +73,23 @@ exports.createProduct = async (req, res) => {
 exports.updateProduct = async (req, res) => {
   const { id } = req.params;
   const { codigo_barras, nombre_producto, precio_venta, stock, id_categoria } = req.body;
+  const [products] = await db.query(
+  'SELECT * FROM productos WHERE id_producto = ?',
+  [id]
+);
+if (products.length === 0) {
+  return res.status(404).json({
+    success: false,
+    message: 'Producto no encontrado'
+  });
+}
+
+const productoActual = products[0];
+const nuevoCodigo = codigo_barras ?? productoActual.codigo_barras;
+const nuevoNombre = nombre_producto ?? productoActual.nombre_producto;
+const nuevoPrecio = precio_venta ?? productoActual.precio_venta;
+const nuevoStock = stock ?? productoActual.stock;
+const nuevaCategoria = id_categoria ?? productoActual.id_categoria;
 
   try {
     const query = `
@@ -81,11 +98,11 @@ exports.updateProduct = async (req, res) => {
       WHERE id_producto = ?
     `;
     const [result] = await db.query(query, [
-      codigo_barras,
-      nombre_producto,
-      precio_venta,
-      stock,
-      id_categoria,
+      nuevoCodigo,
+      nuevoNombre,
+      nuevoPrecio,
+      nuevoStock,
+      nuevaCategoria,
       id
     ]);
 
