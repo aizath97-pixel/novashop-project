@@ -1,111 +1,160 @@
 # NovaShop
 
-NovaShop es una solución web para gestionar inventario de productos y categorías, con un frontend estático en HTML/CSS/JavaScript y un backend REST API desarrollado con Node.js y Express.
+NovaShop es una solución web orientada a la gestión de procesos comerciales de pequeñas empresas. Permite administrar productos, consultar categorías, controlar inventarios y gestionar usuarios mediante una interfaz web conectada a una API REST.
+
+El proyecto utiliza una arquitectura cliente-servidor, con un backend desarrollado en Node.js y Express y una base de datos MySQL para la persistencia de la información.
 
 ## Descripción general
 
-La aplicación permite:
+Las funcionalidades principales del sistema son:
 
-- Registrar, listar, editar y eliminar productos.
-- Consultar categorías desde la base de datos.
-- Visualizar el stock con indicadores de estado.
-- Gestionar inventario desde una interfaz web simple y rápida.
-- Conectarse a una API REST para persistencia en MySQL.
+- Registrar, consultar, actualizar y eliminar productos.
+- Consultar categorías almacenadas en la base de datos.
+- Visualizar productos y niveles de inventario.
+- Registrar usuarios e iniciar sesión.
+- Autenticar solicitudes mediante tokens JWT.
+- Controlar el acceso a las operaciones según el rol del usuario.
 
-## Stack tecnológico
+## Tecnologías utilizadas
 
-- Frontend: HTML5, CSS3, JavaScript ES6+
-- Backend: Node.js, Express.js
-- Base de datos: MySQL
-- Herramientas: Postman, Git, VS Code
+- **Frontend:** HTML5, CSS3 y JavaScript.
+- **Backend:** Node.js y Express.js.
+- **Base de datos:** MySQL.
+- **Autenticación:** JSON Web Token (JWT) y bcryptjs.
+- **Herramientas:** Visual Studio Code, MySQL Workbench, Postman y Git.
 
 ## Estructura del proyecto
 
 ```text
 NovaShop-project/
-├── README.md
+├── .postman/
+│   └── resources.yaml
 ├── frontend/
 │   ├── app.js
 │   ├── index.html
 │   └── styles.css
 ├── novashop-backend/
+│   ├── src/
+│   │   ├── config/
+│   │   │   └── database.js
+│   │   ├── controllers/
+│   │   │   ├── auth.controller.js
+│   │   │   ├── category.controller.js
+│   │   │   └── product.controller.js
+│   │   ├── middlewares/
+│   │   │   ├── auth.middleware.js
+│   │   │   └── role.middleware.js
+│   │   ├── models/
+│   │   │   └── product.model.js
+│   │   ├── routes/
+│   │   │   ├── auth.routes.js
+│   │   │   ├── category.routes.js
+│   │   │   └── product.routes.js
+│   │   └── app.js
+│   ├── .env.example
+│   ├── .gitignore
 │   ├── package.json
-│   └── src/
-│       ├── app.js
-│       ├── config/
-│       │   └── database.js
-│       ├── controllers/
-│       │   ├── category.controller.js
-│       │   └── product.controller.js
-│       ├── models/
-│       └── routes/
-│           ├── category.routes.js
-│           └── product.routes.js
-└── postman/
+│   ├── package-lock.json
+│   └── README.md
+├── postman/
+│   └── globals/
+│       └── workspace.globals.yaml
+└── README.md
 ```
 
-## Backend API
+## Servicios de la API REST
 
-El backend queda en la carpeta `novashop-backend` y expone lo siguiente:
+El backend expone los siguientes endpoints bajo el prefijo `/api`.
+
+### Autenticación
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| POST | `/api/auth/register` | Registra un nuevo usuario. |
+| POST | `/api/auth/login` | Verifica las credenciales e inicia sesión, generando un token JWT. |
+
+El registro asigna automáticamente el rol Cliente. Las contraseñas se almacenan mediante hash con bcryptjs.
 
 ### Productos
 
-- `GET /api/products` - Obtiene todos los productos con su categoría.
-- `POST /api/products` - Crea un producto.
-- `PUT /api/products/:id` - Actualiza un producto por ID.
-- `DELETE /api/products/:id` - Elimina un producto por ID.
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/api/products` | Consulta los productos registrados. |
+| POST | `/api/products` | Registra un producto. |
+| PUT | `/api/products/:id` | Actualiza un producto por su identificador. |
+| DELETE | `/api/products/:id` | Elimina un producto por su identificador. |
 
 ### Categorías
 
-- `GET /api/categories` - Obtiene todas las categorías.
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/api/categories` | Consulta las categorías registradas. |
+
+## Autenticación y control de acceso
+
+La API utiliza JWT para autenticar a los usuarios y middleware de autorización para controlar el acceso a las operaciones.
+
+Las rutas protegidas requieren un token válido enviado mediante el encabezado HTTP:
+
+```http
+Authorization: Bearer <token>
+```
+
+### Roles del sistema
+
+| Rol | Identificador | Permisos principales |
+|---|---:|---|
+| Administrador | 1 | Consultar, registrar, actualizar y eliminar productos. |
+| Vendedor | 2 | Consultar, registrar y actualizar productos. |
+| Cliente | 3 | Consultar categorías. |
 
 ## Requisitos
 
-- Node.js 18 o superior
-- MySQL
-- Navegador web moderno
+- Node.js 18 o superior.
+- MySQL.
+- Navegador web moderno.
+- Postman (recomendado para probar los servicios).
 
-## Configuración del entorno
+## Instalación y configuración
 
 ### 1. Clonar el repositorio
 
 ```bash
-git clone [https://github.com/aizath97-pixel/novashop-frontend.git](https://github.com/aizath97-pixel/novashop-frontend.git)
-cd NovaShop-project
+git clone https://github.com/aizath97-pixel/novashop-project.git
+cd novashop-project
 ```
 
-### 2. Instalar dependencias del backend
+### 2. Instalar las dependencias
 
 ```bash
 cd novashop-backend
 npm install
 ```
 
-### 3. Configurar la base de datos MySQL
+### 3. Configurar la base de datos
 
-El proyecto usa la conexión definida en `novashop-backend/src/config/database.js`.
+Crear la base de datos MySQL denominada `novashop_db` y disponer de las tablas requeridas por la aplicación.
 
-Por defecto espera:
+### 4. Configurar las variables de entorno
 
-- host: `localhost`
-- usuario: `root`
-- base de datos: `novashop_db`
-
-Puedes sobrescribir estos valores con variables de entorno en un archivo `.env`:
+Crear un archivo `.env` dentro de `novashop-backend`, tomando como referencia `.env.example`.
 
 ```env
+PORT=3000
 DB_HOST=localhost
 DB_USER=root
 DB_PASS=
 DB_NAME=novashop_db
-PORT=3000
+JWT_SECRET=tu_clave_secreta
 ```
 
-Asegúrate de crear la base de datos `novashop_db` en MySQL antes de iniciar la API.
+Configurar los valores según la instalación local de MySQL y establecer una clave secreta propia para JWT.
 
-## Ejecutar la aplicación
+**Importante:** el archivo `.env` contiene información privada y no debe publicarse en el repositorio.
 
-### Iniciar el backend
+## Ejecución
+
+### Iniciar el backend en desarrollo
 
 Desde `novashop-backend`:
 
@@ -113,13 +162,13 @@ Desde `novashop-backend`:
 npm run dev
 ```
 
-O en producción:
+### Iniciar el backend en modo normal
 
 ```bash
 npm start
 ```
 
-La API quedará disponible en:
+La API estará disponible en:
 
 ```text
 http://localhost:3000
@@ -127,32 +176,30 @@ http://localhost:3000
 
 ### Ejecutar el frontend
 
-Abre el archivo `frontend/index.html` en tu navegador. El frontend envía peticiones a la API del backend en `http://localhost:3000`.
+Abrir `frontend/index.html` en un navegador o utilizar una extensión como Live Server desde Visual Studio Code.
 
-## Funcionalidades principales
+El backend debe estar en ejecución para que el frontend pueda realizar solicitudes a la API.
 
-- Gestión de productos con nombre, código de barras, stock, precio y categoría.
-- Búsqueda por código o nombre del producto.
-- Diferenciación visual del stock según nivel:
-  - Agotado
-  - Bajo stock
-  - Stock suficiente
-- Interfaz modal para crear y editar productos.
+## Pruebas
 
-## Notas
+Se recomienda utilizar Postman para verificar los servicios y comprobar:
 
-- El frontend está construido como una app cliente ligera y no usa frameworks.
-- El backend sigue una estructura modular con controladores y rutas separadas.
-- La API está pensada para integrarse con MySQL y ser extendida a más módulos comerciales.
+- Registro de usuarios con datos válidos e inválidos.
+- Inicio de sesión con credenciales correctas e incorrectas.
+- Acceso a rutas protegidas sin token.
+- Rechazo de tokens inválidos o expirados.
+- Verificación de permisos según el rol.
+- Operaciones CRUD de productos.
+- Consulta de categorías.
 
-## Contribución
+## Seguridad
 
-1. Crea una rama para tu cambio.
-2. Realiza tus modificaciones.
-3. Verifica que el backend arranque correctamente.
-4. Haz commit y push.
+- Las contraseñas se almacenan mediante hash con bcryptjs.
+- Los tokens JWT tienen un tiempo de expiración.
+- Las rutas protegidas requieren autenticación.
+- Los permisos se verifican mediante roles.
+- Las credenciales y claves secretas se configuran mediante variables de entorno.
 
 ## Licencia
 
-Este proyecto se distribuye bajo la licencia ISC.
-
+ISC.
