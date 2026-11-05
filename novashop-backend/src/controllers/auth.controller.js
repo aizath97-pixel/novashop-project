@@ -2,31 +2,64 @@ const db = require('../config/database');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
+// Validar el formato del correo electrónico
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 // Registrar un nuevo usuario
 exports.register = async (req, res) => {
   try {
     // 1. Obtener los datos enviados por el cliente
-    const { nombre, email, telefono, password } = req.body;
+    const { nombre, email, telefono, password } = req.body || {};
 
-    // 2. Validar los campos obligatorios
-    if (!nombre || !email || !password) {
+    // 2. Validar los campos obligatorios y sus tipos
+    if (
+      typeof nombre !== 'string' ||
+      typeof email !== 'string' ||
+      typeof password !== 'string' ||
+      !nombre.trim() ||
+      !email.trim() ||
+      !password
+    ) {
       return res.status(400).json({
         success: false,
-        message: 'Nombre, correo electrónico y contraseña son obligatorios'
+        message: 'Nombre, correo electrónico y contraseña son obligatorios y deben tener un formato válido'
       });
     }
 
-    // 3. Validar el formato del correo electrónico
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    // 3. Normalizar los datos
+    const nombreNormalizado = nombre.trim();
+    const emailNormalizado = email.trim().toLowerCase();
+    // Validar que el nombre contenga al menos una letra
+    if (!/\p{L}/u.test(nombreNormalizado)) {
+      return res.status(400).json({
+      success: false,
+      message: 'El nombre debe contener al menos una letra'
+      });
+    }
 
-    if (!emailRegex.test(email)) {
+    const telefonoNormalizado =
+      typeof telefono === 'string' && telefono.trim()
+        ? telefono.trim()
+        : null;
+
+    // 4. Validar el formato del correo electrónico
+    if (!emailRegex.test(emailNormalizado)) {
       return res.status(400).json({
         success: false,
         message: 'El formato del correo electrónico no es válido'
       });
     }
 
-    // 4. Validar la longitud de la contraseña
+    // 5. Validar el teléfono cuando se proporciona
+    if (telefono !== undefined && telefono !== null &&
+        typeof telefono !== 'string') {
+      return res.status(400).json({
+        success: false,
+        message: 'El teléfono debe ser un texto válido'
+      });
+    }
+
+    // 6. Validar la longitud de la contraseña
     if (password.length < 8) {
       return res.status(400).json({
         success: false,
@@ -34,10 +67,10 @@ exports.register = async (req, res) => {
       });
     }
 
-    // 5. Comprobar si el correo ya está registrado
+    // 7. Comprobar si el correo ya está registrado
     const [existingUsers] = await db.query(
       'SELECT id_usuario FROM usuarios WHERE email = ?',
-      [email]
+      [emailNormalizado]
     );
 
     if (existingUsers.length > 0) {
@@ -47,37 +80,45 @@ exports.register = async (req, res) => {
       });
     }
 
-    // 6. Generar el hash de la contraseña
+    // 8. Generar el hash de la contraseña
     const passwordHash = await bcrypt.hash(password, 10);
 
-    // 7. Registrar el usuario en la base de datos
+    // 9. Registrar el usuario con rol Cliente por defecto
     const [result] = await db.query(
       `INSERT INTO usuarios
        (nombre, email, telefono, password_hash, id_rol)
        VALUES (?, ?, ?, ?, ?)`,
       [
-        nombre,
-        email,
-        telefono || null,
+        nombreNormalizado,
+        emailNormalizado,
+        telefonoNormalizado,
         passwordHash,
         3
       ]
     );
 
-    // 8. Responder confirmando el registro
+    // 10. Responder confirmando el registro
     return res.status(201).json({
       success: true,
       message: 'Usuario registrado correctamente',
       data: {
         id_usuario: result.insertId,
-        nombre,
-        email,
+        nombre: nombreNormalizado,
+        email: emailNormalizado,
         id_rol: 3
       }
     });
 
   } catch (error) {
     console.error('[Auth] Error al registrar usuario:', error.message);
+
+    // Manejar posibles duplicados por solicitudes simultáneas
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({
+        success: false,
+        message: 'El correo electrónico ya está registrado'
+      });
+    }
 
     return res.status(500).json({
       success: false,
@@ -90,38 +131,32 @@ exports.register = async (req, res) => {
 exports.login = async (req, res) => {
   try {
     // 1. Obtener las credenciales
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
-    // 2. Validar los campos obligatorios
-    if (!email || !password) {
+    // 2. Validar los campos obligatorios y sus tipos
+    if (
+      typeof email !== 'string' ||
+      typeof password !== 'string' ||
+      !email.trim() ||
+      !password
+    ) {
       return res.status(400).json({
         success: false,
-        message: 'El correo electrónico y la contraseña son obligatorios'
+        message: 'El correo electrónico y la contraseña son obligatorios y deben ser texto'
       });
     }
 
-    // 3. Validar el tipo de datos
-if (typeof email !== 'string' || typeof password !== 'string') {
-  return res.status(400).json({
-    success: false,
-    message: 'El correo y la contraseña deben ser texto'
-  });
-}
+    // 3. Normalizar y validar el correo electrónico
+    const emailNormalizado = email.trim().toLowerCase();
 
-// Normalizar el correo electrónico
-const emailNormalizado = email.trim().toLowerCase();
+    if (!emailRegex.test(emailNormalizado)) {
+      return res.status(400).json({
+        success: false,
+        message: 'El formato del correo electrónico no es válido'
+      });
+    }
 
-// Validar el formato del correo electrónico
-const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-if (!emailRegex.test(emailNormalizado)) {
-  return res.status(400).json({
-    success: false,
-    message: 'El formato del correo electrónico no es válido'
-  });
-}
-
-    // 3. Buscar al usuario en la base de datos
+    // 4. Buscar al usuario en la base de datos
     const [users] = await db.query(
       `SELECT u.id_usuario, u.nombre, u.email,
               u.password_hash, u.id_rol, r.nombre_rol
@@ -131,7 +166,7 @@ if (!emailRegex.test(emailNormalizado)) {
       [emailNormalizado]
     );
 
-    // 4. Comprobar si el usuario existe
+    // 5. Comprobar si el usuario existe
     if (users.length === 0) {
       return res.status(401).json({
         success: false,
@@ -141,7 +176,7 @@ if (!emailRegex.test(emailNormalizado)) {
 
     const user = users[0];
 
-    // 5. Comparar la contraseña con el hash almacenado
+    // 6. Comparar la contraseña con el hash almacenado
     const passwordMatch = await bcrypt.compare(
       password,
       user.password_hash
@@ -154,12 +189,12 @@ if (!emailRegex.test(emailNormalizado)) {
       });
     }
 
-    // 6. Comprobar que existe la clave secreta JWT
+    // 7. Comprobar que exista la clave secreta JWT
     if (!process.env.JWT_SECRET) {
       throw new Error('JWT_SECRET no está configurada');
     }
 
-    // 7. Generar el token JWT
+    // 8. Generar el token JWT
     const token = jwt.sign(
       {
         id_usuario: user.id_usuario,
@@ -171,7 +206,7 @@ if (!emailRegex.test(emailNormalizado)) {
       }
     );
 
-    // 8. Devolver la respuesta
+    // 9. Devolver la respuesta sin exponer el hash
     return res.status(200).json({
       success: true,
       message: 'Inicio de sesión exitoso',

@@ -8,13 +8,27 @@ class ProductModel {
     this.id_categoria = id_categoria;
   }
 
-  // Regla de negocio: Comprobar disponibilidad para ventas
+  // Regla de negocio: comprobar disponibilidad para ventas
   tieneStockSuficiente(cantidadRequerida) {
+    if (
+      !Number.isSafeInteger(cantidadRequerida) ||
+      cantidadRequerida <= 0
+    ) {
+      return false;
+    }
+
     return this.stock >= cantidadRequerida;
   }
 
-  // Regla de negocio: Notificación de bajo inventario
+  // Regla de negocio: notificación de bajo inventario
   requiereReabastecimiento(stockMinimo = 5) {
+    if (
+      !Number.isSafeInteger(stockMinimo) ||
+      stockMinimo < 0
+    ) {
+      return false;
+    }
+
     return this.stock <= stockMinimo;
   }
 }

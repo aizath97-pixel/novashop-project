@@ -15,6 +15,13 @@ const authMiddleware = (req, res, next) => {
     // 3. Extraer el token
     const token = authHeader.split(' ')[1];
 
+    if (!token) {
+        return res.status(401).json({
+            success: false,
+            message: 'Token no proporcionado correctamente.'
+        });
+    }
+
     try {
         // 4. Verificar la validez del token
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
