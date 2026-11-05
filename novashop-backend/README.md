@@ -87,7 +87,7 @@ El registro asigna automáticamente el rol Cliente. Las contraseñas se almacena
 |---|---|---|---|
 | GET | `/api/products` | Consulta los productos. | Administrador y Vendedor |
 | POST | `/api/products` | Registra un producto. | Administrador y Vendedor |
-| PUT | `/api/products/:id` | Actualiza un producto. | Administrador y Vendedor |
+| PUT | `/api/products/:id` | Actualiza uno o varios campos de un producto según su identificador. Los campos omitidos conservan sus valores actuales. | Administrador y Vendedor |
 | DELETE | `/api/products/:id` | Elimina un producto. | Administrador |
 
 ### Categorías
@@ -132,7 +132,7 @@ La API utiliza códigos de estado HTTP para indicar el resultado de las solicitu
 | 401 | No autenticado: token ausente, inválido o expirado, o credenciales incorrectas. |
 | 403 | Usuario autenticado sin permisos para realizar la operación. |
 | 404 | Recurso no encontrado. |
-| 409 | Conflicto, por ejemplo, cuando el correo ya está registrado. |
+| 409 | Conflicto: recurso duplicado o imposibilidad de realizar una operación debido a registros relacionados. |
 | 500 | Error interno del servidor. |
 
 ## Pruebas con Postman
@@ -153,7 +153,6 @@ Las pruebas realizadas y contempladas incluyen:
 
 ```text
 novashop-backend/
-├── .env (local, no versionado)
 ├── .env.example
 ├── .gitignore
 ├── package.json

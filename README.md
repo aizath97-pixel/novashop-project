@@ -133,7 +133,9 @@ npm install
 
 ### 3. Configurar la base de datos
 
-Crear la base de datos MySQL denominada `novashop_db` y disponer de las tablas requeridas por la aplicación.
+Crear la base de datos MySQL denominada `novashop_db` y disponer de las tablas requeridas por la aplicación (`usuarios`, `roles`, `productos` y `categorias`).
+
+La estructura de la base de datos debe estar creada previamente en MySQL Workbench antes de ejecutar el backend.
 
 ### 4. Configurar las variables de entorno
 
