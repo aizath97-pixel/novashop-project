@@ -1,5 +1,5 @@
-const db = require('../config/database');
-const ProductModel = require('../models/product.model');
+const db = require("../config/database");
+const ProductModel = require("../models/product.model");
 
 // Validar que un identificador sea un entero positivo
 const isValidId = (value) => {
@@ -10,33 +10,29 @@ const isValidId = (value) => {
 // Validar y normalizar un precio
 const normalizePrice = (value) => {
   if (
-    (typeof value !== 'number' && typeof value !== 'string') ||
-    String(value).trim() === ''
+    (typeof value !== "number" && typeof value !== "string") ||
+    String(value).trim() === ""
   ) {
     return null;
   }
 
   const price = Number(value);
 
-  return Number.isFinite(price) && price > 0
-    ? price
-    : null;
+  return Number.isFinite(price) && price > 0 ? price : null;
 };
 
 // Validar y normalizar una cantidad de inventario
 const normalizeStock = (value) => {
   if (
-    (typeof value !== 'number' && typeof value !== 'string') ||
-    String(value).trim() === ''
+    (typeof value !== "number" && typeof value !== "string") ||
+    String(value).trim() === ""
   ) {
     return null;
   }
 
   const quantity = Number(value);
 
-  return Number.isSafeInteger(quantity) && quantity >= 0
-    ? quantity
-    : null;
+  return Number.isSafeInteger(quantity) && quantity >= 0 ? quantity : null;
 };
 
 // 1. Obtener todos los productos con la información de su categoría
@@ -51,33 +47,44 @@ exports.getProducts = async (req, res) => {
 
     const [products] = await db.query(query);
 
-    const productsWithInventoryStatus = products.map(product => {
+    const productsWithInventoryStatus = products.map((product) => {
       const productModel = new ProductModel(
         product.id_producto,
         product.codigo_barras,
         product.nombre_producto,
         product.precio_venta,
         product.stock,
-        product.id_categoria
+        product.id_categoria,
       );
 
       return {
         ...product,
-        requiere_reabastecimiento: productModel.requiereReabastecimiento()
+        requiere_reabastecimiento: productModel.requiereReabastecimiento(),
       };
     });
 
     return res.status(200).json({
       success: true,
-      data: productsWithInventoryStatus
+      data: productsWithInventoryStatus,
     });
-
   } catch (error) {
-    console.error('[Products] Error al consultar productos:', error.message);
+    console.error("[Products] Error al consultar productos:", error.message);
+
+    if (
+      error.code === "ECONNREFUSED" ||
+      error.code === "PROTOCOL_CONNECTION_LOST" ||
+      error.code === "ECONNRESET"
+    ) {
+      return res.status(503).json({
+        success: false,
+        message:
+          "No fue posible conectar con la base de datos. Verifica que el servicio MySQL esté funcionando.",
+      });
+    }
 
     return res.status(500).json({
       success: false,
-      message: 'Error interno al consultar los productos'
+      message: "Error interno al consultar los productos",
     });
   }
 };
@@ -90,17 +97,14 @@ exports.createProduct = async (req, res) => {
       nombre_producto,
       precio_venta,
       stock,
-      id_categoria
+      id_categoria,
     } = req.body || {};
 
     // Validar nombre
-    if (
-      typeof nombre_producto !== 'string' ||
-      !nombre_producto.trim()
-    ) {
+    if (typeof nombre_producto !== "string" || !nombre_producto.trim()) {
       return res.status(400).json({
         success: false,
-        message: 'El nombre del producto es obligatorio y debe ser texto'
+        message: "El nombre del producto es obligatorio y debe ser texto",
       });
     }
 
@@ -113,7 +117,7 @@ exports.createProduct = async (req, res) => {
     if (precioNormalizado === null) {
       return res.status(400).json({
         success: false,
-        message: 'El precio de venta debe ser un número mayor que cero'
+        message: "El precio de venta debe ser un número mayor que cero",
       });
     }
 
@@ -121,19 +125,17 @@ exports.createProduct = async (req, res) => {
     if (!isValidId(id_categoria)) {
       return res.status(400).json({
         success: false,
-        message: 'El identificador de la categoría debe ser un entero positivo'
+        message: "El identificador de la categoría debe ser un entero positivo",
       });
     }
 
     // Validar stock. Si no se proporciona, su valor será cero.
-    const stockNormalizado = stock === undefined
-      ? 0
-      : normalizeStock(stock);
+    const stockNormalizado = stock === undefined ? 0 : normalizeStock(stock);
 
     if (stockNormalizado === null) {
       return res.status(400).json({
         success: false,
-        message: 'El stock debe ser un número entero mayor o igual a cero'
+        message: "El stock debe ser un número entero mayor o igual a cero",
       });
     }
 
@@ -141,16 +143,16 @@ exports.createProduct = async (req, res) => {
     if (
       codigo_barras !== undefined &&
       codigo_barras !== null &&
-      typeof codigo_barras !== 'string'
+      typeof codigo_barras !== "string"
     ) {
       return res.status(400).json({
         success: false,
-        message: 'El código de barras debe ser texto o null'
+        message: "El código de barras debe ser texto o null",
       });
     }
 
     const codigoNormalizado =
-      typeof codigo_barras === 'string' && codigo_barras.trim()
+      typeof codigo_barras === "string" && codigo_barras.trim()
         ? codigo_barras.trim()
         : null;
 
@@ -165,42 +167,52 @@ exports.createProduct = async (req, res) => {
       nombreNormalizado,
       precioNormalizado,
       stockNormalizado,
-      Number(id_categoria)
+      Number(id_categoria),
     ]);
 
     return res.status(201).json({
       success: true,
-      message: 'Producto registrado exitosamente',
+      message: "Producto registrado exitosamente",
       data: {
         id_producto: result.insertId,
         codigo_barras: codigoNormalizado,
         nombre_producto: nombreNormalizado,
         precio_venta: precioNormalizado,
         stock: stockNormalizado,
-        id_categoria: Number(id_categoria)
-      }
+        id_categoria: Number(id_categoria),
+      },
     });
-
   } catch (error) {
-    console.error('[Products] Error al registrar producto:', error.message);
-
-    if (error.code === 'ER_DUP_ENTRY') {
-      return res.status(409).json({
+    console.error("[Products] Error al registrar producto:", error.message);
+    if (
+      error.code === "ECONNREFUSED" ||
+      error.code === "PROTOCOL_CONNECTION_LOST" ||
+      error.code === "ECONNRESET"
+    ) {
+      return res.status(503).json({
         success: false,
-        message: 'El código de barras ya está registrado'
+        message:
+          "No fue posible conectar con la base de datos. Verifica que el servicio MySQL esté funcionando.",
       });
     }
 
-    if (error.code === 'ER_NO_REFERENCED_ROW_2') {
+    if (error.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({
+        success: false,
+        message: "El código de barras ya está registrado",
+      });
+    }
+
+    if (error.code === "ER_NO_REFERENCED_ROW_2") {
       return res.status(400).json({
         success: false,
-        message: 'La categoría indicada no existe'
+        message: "La categoría indicada no existe",
       });
     }
 
     return res.status(500).json({
       success: false,
-      message: 'Error interno al registrar el producto'
+      message: "Error interno al registrar el producto",
     });
   }
 };
@@ -215,40 +227,40 @@ exports.updateProduct = async (req, res) => {
     if (!isValidId(id)) {
       return res.status(400).json({
         success: false,
-        message: 'El identificador del producto no es válido'
+        message: "El identificador del producto no es válido",
       });
     }
 
     // Verificar que se hayan enviado datos
     const allowedFields = [
-      'codigo_barras',
-      'nombre_producto',
-      'precio_venta',
-      'stock',
-      'id_categoria'
+      "codigo_barras",
+      "nombre_producto",
+      "precio_venta",
+      "stock",
+      "id_categoria",
     ];
 
-    const fieldsProvided = allowedFields.filter(
-      field => Object.prototype.hasOwnProperty.call(body, field)
+    const fieldsProvided = allowedFields.filter((field) =>
+      Object.prototype.hasOwnProperty.call(body, field),
     );
 
     if (fieldsProvided.length === 0) {
       return res.status(400).json({
         success: false,
-        message: 'Debe proporcionar al menos un campo para actualizar'
+        message: "Debe proporcionar al menos un campo para actualizar",
       });
     }
 
     // Consultar el producto actual
     const [products] = await db.query(
-      'SELECT * FROM productos WHERE id_producto = ?',
-      [Number(id)]
+      "SELECT * FROM productos WHERE id_producto = ?",
+      [Number(id)],
     );
 
     if (products.length === 0) {
       return res.status(404).json({
         success: false,
-        message: 'Producto no encontrado'
+        message: "Producto no encontrado",
       });
     }
 
@@ -262,32 +274,33 @@ exports.updateProduct = async (req, res) => {
     let nuevaCategoria = productoActual.id_categoria;
 
     // Validar código de barras si se proporciona
-    if (Object.prototype.hasOwnProperty.call(body, 'codigo_barras')) {
+    if (Object.prototype.hasOwnProperty.call(body, "codigo_barras")) {
       if (
         body.codigo_barras !== null &&
-        typeof body.codigo_barras !== 'string'
+        typeof body.codigo_barras !== "string"
       ) {
         return res.status(400).json({
           success: false,
-          message: 'El código de barras debe ser texto o null'
+          message: "El código de barras debe ser texto o null",
         });
       }
 
       nuevoCodigo =
-        typeof body.codigo_barras === 'string' && body.codigo_barras.trim()
+        typeof body.codigo_barras === "string" && body.codigo_barras.trim()
           ? body.codigo_barras.trim()
           : null;
     }
 
     // Validar nombre si se proporciona
-    if (Object.prototype.hasOwnProperty.call(body, 'nombre_producto')) {
+    if (Object.prototype.hasOwnProperty.call(body, "nombre_producto")) {
       if (
-        typeof body.nombre_producto !== 'string' ||
+        typeof body.nombre_producto !== "string" ||
         !body.nombre_producto.trim()
       ) {
         return res.status(400).json({
           success: false,
-          message: 'El nombre del producto debe ser texto y no puede estar vacío'
+          message:
+            "El nombre del producto debe ser texto y no puede estar vacío",
         });
       }
 
@@ -295,35 +308,36 @@ exports.updateProduct = async (req, res) => {
     }
 
     // Validar precio si se proporciona
-    if (Object.prototype.hasOwnProperty.call(body, 'precio_venta')) {
+    if (Object.prototype.hasOwnProperty.call(body, "precio_venta")) {
       nuevoPrecio = normalizePrice(body.precio_venta);
 
       if (nuevoPrecio === null) {
         return res.status(400).json({
           success: false,
-          message: 'El precio de venta debe ser un número mayor que cero'
+          message: "El precio de venta debe ser un número mayor que cero",
         });
       }
     }
 
     // Validar stock si se proporciona
-    if (Object.prototype.hasOwnProperty.call(body, 'stock')) {
+    if (Object.prototype.hasOwnProperty.call(body, "stock")) {
       nuevoStock = normalizeStock(body.stock);
 
       if (nuevoStock === null) {
         return res.status(400).json({
           success: false,
-          message: 'El stock debe ser un número entero mayor o igual a cero'
+          message: "El stock debe ser un número entero mayor o igual a cero",
         });
       }
     }
 
     // Validar categoría si se proporciona
-    if (Object.prototype.hasOwnProperty.call(body, 'id_categoria')) {
+    if (Object.prototype.hasOwnProperty.call(body, "id_categoria")) {
       if (!isValidId(body.id_categoria)) {
         return res.status(400).json({
           success: false,
-          message: 'El identificador de la categoría debe ser un entero positivo'
+          message:
+            "El identificador de la categoría debe ser un entero positivo",
         });
       }
 
@@ -346,34 +360,45 @@ exports.updateProduct = async (req, res) => {
       nuevoPrecio,
       nuevoStock,
       nuevaCategoria,
-      Number(id)
+      Number(id),
     ]);
 
     return res.status(200).json({
       success: true,
-      message: 'Producto actualizado correctamente'
+      message: "Producto actualizado correctamente",
     });
-
   } catch (error) {
-    console.error('[Products] Error al actualizar producto:', error.message);
+    console.error("[Products] Error al actualizar producto:", error.message);
 
-    if (error.code === 'ER_DUP_ENTRY') {
-      return res.status(409).json({
+    if (
+      error.code === "ECONNREFUSED" ||
+      error.code === "PROTOCOL_CONNECTION_LOST" ||
+      error.code === "ECONNRESET"
+    ) {
+      return res.status(503).json({
         success: false,
-        message: 'El código de barras ya está registrado'
+        message:
+          "No fue posible conectar con la base de datos. Verifica que el servicio MySQL esté funcionando.",
       });
     }
 
-    if (error.code === 'ER_NO_REFERENCED_ROW_2') {
+    if (error.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({
+        success: false,
+        message: "El código de barras ya está registrado",
+      });
+    }
+
+    if (error.code === "ER_NO_REFERENCED_ROW_2") {
       return res.status(400).json({
         success: false,
-        message: 'La categoría indicada no existe'
+        message: "La categoría indicada no existe",
       });
     }
 
     return res.status(500).json({
       success: false,
-      message: 'Error interno al actualizar el producto'
+      message: "Error interno al actualizar el producto",
     });
   }
 };
@@ -387,38 +412,50 @@ exports.deleteProduct = async (req, res) => {
     if (!isValidId(id)) {
       return res.status(400).json({
         success: false,
-        message: 'El identificador del producto no es válido'
+        message: "El identificador del producto no es válido",
       });
     }
 
-    const query = 'DELETE FROM productos WHERE id_producto = ?';
+    const query = "DELETE FROM productos WHERE id_producto = ?";
     const [result] = await db.query(query, [Number(id)]);
 
     if (result.affectedRows === 0) {
       return res.status(404).json({
         success: false,
-        message: 'No se encontró el producto a eliminar'
+        message: "No se encontró el producto a eliminar",
       });
     }
 
     return res.status(200).json({
       success: true,
-      message: 'Producto eliminado correctamente de la base de datos'
+      message: "Producto eliminado correctamente de la base de datos",
     });
-
   } catch (error) {
-    console.error('[Products] Error al eliminar producto:', error.message);
+    console.error("[Products] Error al eliminar producto:", error.message);
 
-    if (error.code === 'ER_ROW_IS_REFERENCED_2') {
+    if (
+      error.code === "ECONNREFUSED" ||
+      error.code === "PROTOCOL_CONNECTION_LOST" ||
+      error.code === "ECONNRESET"
+    ) {
+      return res.status(503).json({
+        success: false,
+        message:
+          "No fue posible conectar con la base de datos. Verifica que el servicio MySQL esté funcionando.",
+      });
+    }
+
+    if (error.code === "ER_ROW_IS_REFERENCED_2") {
       return res.status(409).json({
         success: false,
-        message: 'No se puede eliminar el producto porque está vinculado a otros registros'
+        message:
+          "No se puede eliminar el producto porque está vinculado a otros registros",
       });
     }
 
     return res.status(500).json({
       success: false,
-      message: 'Error interno al eliminar el producto'
+      message: "Error interno al eliminar el producto",
     });
   }
 };

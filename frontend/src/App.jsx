@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
 import PlaceholderPage from './pages/PlaceholderPage'
 import ProductsPage from './pages/ProductsPage'
+import CategoriesPage from './pages/CategoriesPage'
 
 import { navigation } from './data/navigation'
 import { useAuth } from './context/useAuth'
@@ -40,12 +41,14 @@ function App() {
       onLogout={signOut}
     >
       {activeSection === 'Panel principal' ? (
-  <Dashboard onNavigate={handleNavigate} />
-    ) : activeSection === 'Productos' ? (
-  <ProductsPage />
-    ) : (
-  <PlaceholderPage section={currentSection.name} />
-    )}
+        <Dashboard onNavigate={handleNavigate} />
+          ) : activeSection === 'Productos' ? (
+        <ProductsPage />
+          ) : activeSection === 'Categorías' ? (
+        <CategoriesPage />
+          ) : (
+        <PlaceholderPage section={currentSection.name} />
+  )}
     </Layout>
   )
 }
