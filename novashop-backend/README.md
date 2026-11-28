@@ -1,35 +1,130 @@
 # NovaShop Backend
 
-Backend de NovaShop, desarrollado con Node.js y Express. Proporciona una API REST para la gestión de productos, consulta de categorías, registro de usuarios y autenticación mediante JWT.
+Backend de NovaShop, una aplicación web para la gestión comercial e inventario de pequeñas empresas. Este componente proporciona una API REST desarrollada con Node.js y Express, encargada de procesar las solicitudes del frontend, aplicar las reglas de negocio y comunicarse con una base de datos MySQL.
 
-## Tecnologías utilizadas
+## 1. Funcionalidades
 
-- Node.js
-- Express.js
-- MySQL
-- mysql2
-- bcryptjs
-- jsonwebtoken
-- dotenv
-- nodemon
+- Autenticación de usuarios mediante correo electrónico y contraseña.
+- Generación y validación de tokens JWT.
+- Consulta, registro, actualización y eliminación de productos.
+- Consulta de categorías.
+- Control de acceso mediante roles.
+- Conexión y persistencia de información en MySQL.
 
-## Requisitos
+## 2. Tecnologías y dependencias
 
-- Node.js 18 o superior.
-- MySQL en ejecución.
-- npm.
+| Tecnología   | Descripción                                             |
+| ------------ | ------------------------------------------------------- |
+| Node.js      | Entorno de ejecución de JavaScript.                     |
+| Express 5    | Framework para desarrollar la API REST.                 |
+| MySQL2       | Conexión y consultas a la base de datos MySQL.          |
+| bcryptjs     | Hash y verificación de contraseñas.                     |
+| jsonwebtoken | Generación y verificación de tokens JWT.                |
+| dotenv       | Administración de variables de entorno.                 |
+| cors         | Configuración de acceso entre diferentes orígenes.      |
+| Nodemon      | Reinicio automático del servidor durante el desarrollo. |
 
-## Instalación
+## 3. Estructura del backend
 
-Desde la carpeta `novashop-backend`, ejecutar:
+```text
+novashop-backend/
+├── src/
+│   ├── config/
+│   │   └── database.js
+│   ├── controllers/
+│   │   ├── auth.controller.js
+│   │   ├── category.controller.js
+│   │   └── product.controller.js
+│   ├── middlewares/
+│   │   ├── auth.middleware.js
+│   │   └── role.middleware.js
+│   ├── models/
+│   │   └── product.model.js
+│   ├── routes/
+│   │   ├── auth.routes.js
+│   │   ├── category.routes.js
+│   │   └── product.routes.js
+│   └── app.js
+├── .env.example
+├── .gitignore
+├── package.json
+└── README.md
+```
+
+## 4. Servicios de la API REST
+
+Los endpoints están organizados bajo el prefijo `/api`.
+
+### Autenticación
+
+| Método | Endpoint          | Descripción                                    |
+| ------ | ----------------- | ---------------------------------------------- |
+| POST   | `/api/auth/login` | Valida las credenciales y genera un token JWT. |
+
+El registro público de usuarios no está habilitado. Solo las cuentas con rol Administrador o Vendedor pueden iniciar sesión.
+
+### Productos
+
+| Método | Endpoint            | Descripción                         |
+| ------ | ------------------- | ----------------------------------- |
+| GET    | `/api/products`     | Consulta los productos registrados. |
+| POST   | `/api/products`     | Registra un producto.               |
+| PUT    | `/api/products/:id` | Actualiza un producto.              |
+| DELETE | `/api/products/:id` | Elimina un producto.                |
+
+### Categorías
+
+| Método | Endpoint          | Descripción                          |
+| ------ | ----------------- | ------------------------------------ |
+| GET    | `/api/categories` | Consulta las categorías registradas. |
+
+## 5. Autenticación y autorización
+
+La API utiliza JSON Web Token (JWT) para identificar a los usuarios autenticados.
+
+Las solicitudes a las rutas protegidas deben incluir el siguiente encabezado:
+
+```http
+Authorization: Bearer <token>
+```
+
+### Roles y permisos
+
+| Rol           |  ID | Permisos                                                                     |
+| ------------- | --: | ---------------------------------------------------------------------------- |
+| Administrador |   1 | Consultar, registrar, actualizar y eliminar productos. Consultar categorías. |
+| Vendedor      |   2 | Consultar, registrar y actualizar productos. Consultar categorías.           |
+| Cliente       |   3 | Sin acceso al sistema operativo.                                             |
+
+Las rutas protegidas utilizan middleware de autenticación y autorización para verificar la identidad y los permisos del usuario.
+
+## 6. Requisitos
+
+- Node.js y npm.
+- Servidor MySQL.
+- Base de datos `novashop_db`.
+
+## 7. Instalación y configuración
+
+### 7.1. Instalar dependencias
+
+Desde este directorio, ejecutar:
 
 ```bash
 npm install
 ```
 
-## Configuración del entorno
+### 7.2. Configurar la base de datos
 
-Crear un archivo `.env` en la raíz de `novashop-backend`, tomando como referencia `.env.example`.
+Crear previamente la base de datos MySQL `novashop_db` y las tablas requeridas por la aplicación.
+
+La estructura debe estar disponible antes de iniciar el servidor.
+
+### 7.3. Configurar variables de entorno
+
+Crear un archivo `.env` en la raíz del backend, tomando como referencia `.env.example`.
+
+Configurar los siguientes valores:
 
 ```env
 PORT=3000
@@ -40,150 +135,61 @@ DB_NAME=novashop_db
 JWT_SECRET=tu_clave_secreta
 ```
 
-Configurar los datos de conexión correspondientes a la instalación local de MySQL y establecer una clave secreta para la generación y verificación de tokens JWT.
+Los valores deben adaptarse a la configuración local de MySQL. La variable `JWT_SECRET` debe contener una clave secreta propia.
 
-La base de datos `novashop_db` y sus tablas deben estar creadas antes de ejecutar la aplicación.
+**Importante:** no publicar el archivo `.env` ni compartir credenciales o claves secretas.
 
-**Importante:** no publicar el archivo `.env` ni compartir sus credenciales.
+## 8. Ejecución
 
-## Ejecución
-
-### Desarrollo
+### Modo desarrollo
 
 ```bash
 npm run dev
 ```
 
-Este comando inicia el servidor utilizando nodemon.
+Utiliza Nodemon para reiniciar automáticamente el servidor cuando se detectan cambios en los archivos del código fuente.
 
-### Ejecución normal
+### Modo normal
 
 ```bash
 npm start
 ```
 
-El servidor estará disponible en:
+Por defecto, el servidor utiliza el puerto 3000 y la API queda disponible en:
 
 ```text
 http://localhost:3000
 ```
 
-## Endpoints de la API
+## 9. Pruebas
 
-Todas las rutas utilizan el prefijo `/api`.
+Los servicios pueden verificarse mediante Postman.
 
-### Autenticación
+Se recomienda comprobar:
 
-| Método | Endpoint | Descripción |
-|---|---|---|
-| POST | `/api/auth/register` | Registra un usuario. |
-| POST | `/api/auth/login` | Inicia sesión y genera un token JWT. |
+- Inicio de sesión con credenciales válidas e inválidas.
+- Rechazo de cuentas que no tienen permisos.
+- Rechazo de solicitudes sin token válido.
+- Consulta de productos.
+- Registro y actualización de productos.
+- Eliminación de productos según el rol.
+- Consulta de categorías.
+- Manejo de respuestas HTTP y errores.
 
-El registro asigna automáticamente el rol Cliente. Las contraseñas se almacenan mediante hash generado con bcryptjs.
+## 10. Seguridad
 
-### Productos
-
-| Método | Endpoint | Descripción | Acceso |
-|---|---|---|---|
-| GET | `/api/products` | Consulta los productos. | Administrador y Vendedor |
-| POST | `/api/products` | Registra un producto. | Administrador y Vendedor |
-| PUT | `/api/products/:id` | Actualiza uno o varios campos de un producto según su identificador. Los campos omitidos conservan sus valores actuales. | Administrador y Vendedor |
-| DELETE | `/api/products/:id` | Elimina un producto. | Administrador |
-
-### Categorías
-
-| Método | Endpoint | Descripción | Acceso |
-|---|---|---|---|
-| GET | `/api/categories` | Consulta las categorías. | Administrador, Vendedor y Cliente |
-
-## Autenticación y autorización
-
-La API utiliza JSON Web Token (JWT) para verificar la identidad de los usuarios.
-
-Después de iniciar sesión correctamente, el servidor devuelve un token que debe incluirse en las solicitudes a rutas protegidas.
-
-Encabezado HTTP:
-
-```http
-Authorization: Bearer <token>
-```
-
-El middleware de autenticación verifica la validez del token y obtiene los datos del usuario.
-
-Posteriormente, el middleware de autorización comprueba si el rol del usuario tiene permiso para ejecutar la operación solicitada.
-
-### Roles del sistema
-
-| Rol | Identificador | Permisos principales |
-|---|---:|---|
-| Administrador | 1 | Gestión completa de productos y consulta de categorías. |
-| Vendedor | 2 | Consulta, registro y actualización de productos. |
-| Cliente | 3 | Consulta de categorías. |
-
-## Códigos de respuesta HTTP
-
-La API utiliza códigos de estado HTTP para indicar el resultado de las solicitudes.
-
-| Código | Significado |
-|---|---|
-| 200 | Solicitud procesada correctamente. |
-| 201 | Recurso creado correctamente. |
-| 400 | Solicitud con datos inválidos o incompletos. |
-| 401 | No autenticado: token ausente, inválido o expirado, o credenciales incorrectas. |
-| 403 | Usuario autenticado sin permisos para realizar la operación. |
-| 404 | Recurso no encontrado. |
-| 409 | Conflicto: recurso duplicado o imposibilidad de realizar una operación debido a registros relacionados. |
-| 500 | Error interno del servidor. |
-
-## Pruebas con Postman
-
-Se recomienda utilizar Postman para verificar los endpoints de la API.
-
-Las pruebas realizadas y contempladas incluyen:
-
-- Registro de usuarios con datos válidos e inválidos.
-- Inicio de sesión con credenciales correctas e incorrectas.
-- Acceso a rutas protegidas sin token.
-- Acceso con tokens inválidos o expirados.
-- Verificación de permisos según el rol.
-- Operaciones de consulta, creación, actualización y eliminación de productos.
-- Consulta de categorías con usuarios autenticados.
-
-## Estructura del backend
-
-```text
-novashop-backend/
-├── .env.example
-├── .gitignore
-├── package.json
-├── package-lock.json
-└── src/
-    ├── app.js
-    ├── config/
-    │   └── database.js
-    ├── controllers/
-    │   ├── auth.controller.js
-    │   ├── category.controller.js
-    │   └── product.controller.js
-    ├── middlewares/
-    │   ├── auth.middleware.js
-    │   └── role.middleware.js
-    ├── models/
-    │   └── product.model.js
-    └── routes/
-        ├── auth.routes.js
-        ├── category.routes.js
-        └── product.routes.js
-```
-
-## Seguridad
-
-- Las contraseñas se almacenan mediante hash con bcryptjs.
+- Las contraseñas se verifican mediante bcryptjs.
 - Los tokens JWT tienen un tiempo de expiración.
 - Las rutas protegidas requieren autenticación.
-- Los permisos se verifican mediante roles.
-- Las credenciales y claves secretas se configuran mediante variables de entorno.
+- Los permisos se controlan mediante roles.
+- Las credenciales se administran mediante variables de entorno.
 
-## Licencia
+## 11. Control de versiones
+
+Repositorio: https://github.com/aizath97-pixel/novashop-project
+
+Rama principal: `main`.
+
+## 12. Licencia
 
 ISC.
